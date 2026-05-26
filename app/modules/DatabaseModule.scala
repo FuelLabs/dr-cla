@@ -7,20 +7,18 @@
 
 package modules
 
+import software.amazon.awssdk.auth.credentials.{AwsCredentialsProvider, DefaultCredentialsProvider}
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.regions.Region
 import javax.inject.{Inject, Singleton}
-import javax.inject.{Inject, Singleton}
-import org.slf4j.LoggerFactory
 import play.api.inject.{ApplicationLifecycle, Binding, Module}
 import play.api.{Configuration, Environment}
-
-import scala.concurrent.ExecutionContext
 
 class DatabaseModule extends Module {
   def bindings(environment: Environment, configuration: Configuration): Seq[Binding[_]] = {
     Seq(
-      bind[Database].to[DatabaseImpl]
+      bind[AwsCredentialsProvider].toInstance(DefaultCredentialsProvider.builder().build()),
+      bind[Database].to[DatabaseImpl].eagerly()
     )
   }
 }
@@ -31,13 +29,16 @@ trait Database {
 
 
 @Singleton
-class DatabaseImpl @Inject()(lifecycle: ApplicationLifecycle, playConfig: Configuration) extends Database {
-  private val log = LoggerFactory.getLogger(this.getClass)
+class DatabaseImpl @Inject()(lifecycle: ApplicationLifecycle, playConfig: Configuration, credentialsProvider: AwsCredentialsProvider) extends Database {
   private val region = playConfig.getOptional[String]("aws.dynamodb.region").getOrElse("us-east-1")
   //private val endpoint = playConfig.getOptional[String]("aws.dynamodb.endpoint")
 
   val dynamoDb: DynamoDbClient = {
-    val builder = DynamoDbClient.builder().region(Region.of(region))
+    credentialsProvider.resolveCredentials()
+
+    val builder = DynamoDbClient.builder()
+      .credentialsProvider(credentialsProvider)
+      .region(Region.of(region))
     //endpoint.foreach(e => builder.endpointOverride(java.net.URI.create(e)))
     builder.build()
   }
