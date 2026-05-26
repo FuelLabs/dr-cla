@@ -25,6 +25,7 @@ libraryDependencies ++= Seq(
   "com.pauldijou"          %% "jwt-play-json"                      % "0.19.0",
 
   "software.amazon.awssdk" % "dynamodb"                           % "2.44.12",
+  "software.amazon.awssdk" % "sts"                                % "2.44.12",
 
   "org.webjars"            %% "webjars-play"                       % "2.6.3",
   "org.webjars"            %  "salesforce-lightning-design-system" % "2.4.1",
